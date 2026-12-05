@@ -147,6 +147,18 @@ class LetterController extends Controller
 
     public function destroy(Letter $letter): RedirectResponse
     {
+        if ($letter->sent_at !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('A sent letter cannot be deleted.')]);
+
+            return back();
+        }
+
+        if ($letter->status === LetterStatus::Sending) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('This letter is being sent and cannot be deleted.')]);
+
+            return back();
+        }
+
         $companyId = $letter->company_id;
 
         $letter->delete();

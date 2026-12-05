@@ -109,6 +109,26 @@ it('deletes a letter', function () {
     $this->assertDatabaseMissing('letters', ['id' => $letter->id]);
 });
 
+it('refuses to delete a letter that was already sent', function () {
+    $this->actingAs(User::factory()->create());
+
+    $letter = Letter::factory()->create(['status' => 'sent', 'sent_at' => now()->subDay()]);
+
+    $this->delete(route('letters.destroy', $letter))->assertRedirect();
+
+    $this->assertDatabaseHas('letters', ['id' => $letter->id]);
+});
+
+it('refuses to delete a letter that is being sent', function () {
+    $this->actingAs(User::factory()->create());
+
+    $letter = Letter::factory()->create(['status' => 'sending', 'queued_at' => now()]);
+
+    $this->delete(route('letters.destroy', $letter))->assertRedirect();
+
+    $this->assertDatabaseHas('letters', ['id' => $letter->id]);
+});
+
 it('includes letters on the company detail page', function () {
     $this->actingAs(User::factory()->create());
 
@@ -138,6 +158,22 @@ it('rejects setting a letter to sent from the edit form', function () {
     expect($letter->fresh())
         ->status->toBe(LetterStatus::Draft)
         ->sent_at->toBeNull();
+});
+
+it('rejects setting a letter to sending from the edit form', function () {
+    $this->actingAs(User::factory()->create());
+
+    $letter = Letter::factory()->create(['status' => 'draft']);
+
+    $this->put(route('letters.update', $letter), [
+        'subject' => 'Subject',
+        'body' => 'Body',
+        'email_subject' => 'Email subject',
+        'email_body' => 'Email body',
+        'status' => 'sending',
+    ])->assertSessionHasErrors('status');
+
+    expect($letter->fresh()->status)->toBe(LetterStatus::Draft);
 });
 
 it('does not offer sent as an editable status', function () {

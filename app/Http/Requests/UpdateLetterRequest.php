@@ -19,9 +19,10 @@ class UpdateLetterRequest extends FormRequest
             'body' => ['required', 'string'],
             'email_subject' => ['required', 'string', 'max:255'],
             'email_body' => ['required', 'string'],
-            // Sent is owned by the sender, never by the form: allowing it here
-            // let a letter claim it was sent when no mail ever left.
-            'status' => ['required', Rule::enum(LetterStatus::class)->except(LetterStatus::Sent)],
+            // Sending and Sent are owned by the sender, never by the form:
+            // allowing them here let a letter claim it was sent when no mail
+            // ever left, or sit in Sending with no job behind it.
+            'status' => ['required', Rule::enum(LetterStatus::class)->only([LetterStatus::Draft, LetterStatus::Ready])],
         ];
     }
 }

@@ -80,7 +80,7 @@ class CompanyController extends Controller
                 foreach ($columns as $column) {
                     $value = $company->getAttribute($column);
 
-                    $row[] = is_scalar($value) ? $value : null;
+                    $row[] = is_scalar($value) ? $this->csvCell($value) : null;
                 }
 
                 fputcsv($handle, $row);
@@ -90,6 +90,20 @@ class CompanyController extends Controller
         }, 'companies-'.today()->toDateString().'.csv', [
             'Content-Type' => 'text/csv',
         ]);
+    }
+
+    /**
+     * Imported lead lists are third-party text, and a spreadsheet evaluates a
+     * cell starting with one of these characters as a formula when the export
+     * is opened. The leading quote makes it plain text.
+     */
+    private function csvCell(bool|float|int|string $value): bool|float|int|string
+    {
+        if (is_string($value) && in_array(substr($value, 0, 1), ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     /**

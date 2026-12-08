@@ -193,6 +193,7 @@ const confirmDelete = () => {
                     </a>
                 </Button>
                 <Button
+                    v-if="!isLocked"
                     variant="outline"
                     class="text-destructive hover:text-destructive"
                     @click="deleteOpen = true"

